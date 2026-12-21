@@ -4,7 +4,6 @@ SELECT COUNT(*) FROM raw_stores;
 SELECT DISTINCT Provience
 FROM raw_stores
 ORDER BY provience;
-
 SELECT 'stores' AS table_name, COUNT(*) FROM raw_stores
 UNION ALL SELECT 'products',    COUNT(*) FROM raw_products
 UNION ALL SELECT 'customers',   COUNT(*) FROM raw_customers
