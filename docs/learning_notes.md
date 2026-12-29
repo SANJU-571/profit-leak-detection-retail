@@ -10,7 +10,7 @@ Concepts I've learned while building the *Profit Leak Detection* project, each w
 3. [Database concepts](#3-database-concepts)
 4. [SQL Lesson 1: SELECT & FROM](#4-sql-lesson-1-select--from)
 5. [SQL Lesson 2: WHERE](#5-sql-lesson-2-where)
-6. [More SQL keywords](#6-more-sql-keywords)
+6. [Building tables](#6-building-tables)
 
 ---
 
@@ -59,6 +59,7 @@ Concepts I've learned while building the *Profit Leak Detection* project, each w
 | `git commit -m "message"` | Save a snapshot with a description |
 | `git push` | Upload commits to GitHub |
 | `git reset` | Un-select files that were added (files themselves are untouched) |
+| `git pull` | Download changes from GitHub that aren't on my computer yet |
 
 ### Everyday workflow
 ```bash
@@ -139,10 +140,7 @@ data/raw/     # skip the raw data folder
 ### Load validation
 - **What it is:** after importing, count the rows in each table and compare them with the source file.
 - **Purpose:** proves no rows were lost or duplicated during the import.
-- **Example:**
-  ```sql
-  SELECT COUNT(*) FROM raw_stores;
-  ```
+- **Example:** the source file has 40 stores, so after importing, the table should also have exactly 40 rows.
 
 ### Importing a CSV in pgAdmin
 1. Right-click the table → **Import/Export Data**
@@ -238,18 +236,17 @@ A **query** is a question I ask the database. Every query is built from **keywor
 - **Purpose:** To explain what a query does, for myself and anyone reading my code on GitHub.
 - **Example:**
   ```sql
-  -- Count how many stores are in each region
-  SELECT region, COUNT(*) FROM raw_stores GROUP BY region;
+  -- Show the name and city of every store
+  SELECT store_name, city
+  FROM raw_stores;
   ```
 
 ### 💡 The order of a query
-Keywords must always appear in this order (I'll add more as I learn them):
+Keywords must always appear in this order (more will be added as I learn them):
 ```
 SELECT  → which columns
 FROM    → which table
 WHERE   → which rows
-GROUP BY→ how to group
-ORDER BY→ how to sort
 LIMIT   → how many rows
 ```
 
@@ -339,9 +336,9 @@ LIMIT   → how many rows
 
 ---
 
-## 6. More SQL Keywords
+## 6. Building Tables
 
-*Keywords used to build and check tables. Several get a full lesson later.*
+*Keywords used to create and manage tables in the database.*
 
 ### `CREATE TABLE`
 - **What it does:** Builds a new, **empty** table: column names and data types only, no rows.
@@ -376,102 +373,3 @@ LIMIT   → how many rows
 - **What it does:** Tells the database a column holds **text** (letters, numbers, symbols, anything).
 - **Purpose:** In raw tables, everything is `TEXT` so messy values (`$3.99`, `23/05/2007`) load without errors.
 - **Other types coming later:** `INTEGER` (whole numbers), `NUMERIC` (decimals like prices), `DATE` (dates).
-
-### `ALTER TABLE ... RENAME TO`
-- **What it does:** Changes an existing table's name. The data inside stays the same.
-- **Purpose:** To fix a badly named table without deleting and recreating it.
-- **Example:**
-  ```sql
-  ALTER TABLE raw_data RENAME TO raw_stores;
-  ```
-- **Real-life comparison:** Renaming a sheet tab in Excel.
-
-### `COUNT(*)`
-- **What it does:** Counts **how many rows** there are.
-- **Purpose:** To answer "how many" questions, and to check that imports loaded every row (load validation).
-- **Example:**
-  ```sql
-  SELECT COUNT(*)
-  FROM raw_stores
-  WHERE store_type = 'Discount Store';
-  ```
-  → One number: how many Discount Stores there are.
-- **Real-life comparison:** The "Count" shown at the bottom of Excel when you select cells.
-- **Watch out:** On its own, it returns **one number** for the whole table. Combined with `GROUP BY`, it returns one count per group.
-
-### `DISTINCT`
-- **What it does:** Shows each **unique** value **once**, hiding repeats.
-- **Purpose:**
-  - To see what values actually exist in a column (the exact spelling to use in `WHERE`).
-  - To spot inconsistent values that should be the same.
-- **Example:**
-  ```sql
-  SELECT DISTINCT province
-  FROM raw_stores;
-  ```
-  → Each province value listed once. Also a quick way to spot the same thing written different ways (e.g. `ON` and `Ontario`).
-- **Real-life comparison:** Excel's filter dropdown, which lists each value once.
-
-### `ORDER BY` with `ASC` / `DESC`
-- **What it does:** **Sorts** the result by a column.
-- **Purpose:** To put results in a useful order, like biggest first, alphabetical, or newest first.
-- **Syntax:**
-  ```sql
-  ORDER BY column ASC    -- smallest → largest, A → Z (default)
-  ORDER BY column DESC   -- largest → smallest, Z → A
-  ```
-- **Example:**
-  ```sql
-  SELECT region, COUNT(*) AS store_count
-  FROM raw_stores
-  GROUP BY region
-  ORDER BY store_count DESC;
-  ```
-  → Regions from most stores to fewest.
-- **Real-life comparison:** Excel's Sort A→Z / Z→A buttons.
-
-### `GROUP BY`
-- **What it does:** Puts rows with the **same value** into **groups**, so I can calculate something for each group.
-- **Purpose:** To answer "**per**" questions: stores **per** region, orders **per** channel, sales **per** month.
-- **Example:**
-  ```sql
-  SELECT region, COUNT(*)
-  FROM raw_stores
-  GROUP BY region;
-  ```
-  → One row per region, with its number of stores.
-- **Real-life comparison:** An Excel **pivot table** with region in Rows and Count in Values.
-- **Watch out:**
-  - The column in `GROUP BY` takes **no quotes**: `GROUP BY region`.
-  - Usually, the columns in `SELECT` (other than counts and totals) must also be in `GROUP BY`.
-  - **Good habit:** the group counts should add up to the total row count.
-
-### `AS` (alias)
-- **What it does:** Gives a column in the result a **new, readable name**.
-- **Purpose:** To make results clearer, like `store_count` instead of `count`, especially for reports and dashboards.
-- **Example:**
-  ```sql
-  SELECT region, COUNT(*) AS store_count
-  FROM raw_stores
-  GROUP BY region;
-  ```
-- **Real-life comparison:** Renaming a column heading in a report.
-
-### `UNION ALL`
-- **What it does:** **Stacks** the results of several queries on top of each other into one table.
-- **Purpose:** To combine similar results in one view, like counting rows in all 8 tables at once.
-- **Example:**
-  ```sql
-  SELECT 'stores' AS table_name, COUNT(*) FROM raw_stores
-  UNION ALL
-  SELECT 'products', COUNT(*) FROM raw_products;
-  ```
-  → One table with two rows: stores 40, products 362.
-- **Watch out:** Each query must return the **same number of columns**, in the same order.
-
-### `version()`
-- **What it does:** A built-in function that returns the PostgreSQL version.
-- **Purpose:** A quick test that the database is installed and connected.
-- **Example:** `SELECT version();` → `PostgreSQL 18.7 ...`
-
----
